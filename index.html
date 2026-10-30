@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Libreta de Compras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+</head>
+<body style="margin:0">
+<style>
+/* Diseño: una sola columna angosta como una libreta de comercio. Arriba el resumen en guaraníes,
+   luego dos pestañas (Compras / Pagos), el formulario de carga y la lista con lo pendiente primero. */
+:root {
+  --bg: #f2f5f9;
+  --surface: #ffffff;
+  --fg: #13203b;
+  --muted: #56637d;
+  --line: #d9e0ec;
+  --accent: #1c4fd6;
+  --accent-fg: #ffffff;
+  --accent-soft: #e5ecfd;
+  --ok: #17803d;
+  --warn: #a8530b;
+  --warn-soft: #fdf0de;
+  --bad: #b3261e;
+  --bad-soft: #fde8e6;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1424;
+    --surface: #151d33;
+    --fg: #e8ecf6;
+    --muted: #9aa6c1;
+    --line: #27314c;
+    --accent: #7ea4ff;
+    --accent-fg: #0d1424;
+    --accent-soft: #1b2748;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --warn-soft: #33260f;
+    --bad: #f87171;
+    --bad-soft: #3a1b1b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1424;
+  --surface: #151d33;
+  --fg: #e8ecf6;
+  --muted: #9aa6c1;
+  --line: #27314c;
+  --accent: #7ea4ff;
+  --accent-fg: #0d1424;
+  --accent-soft: #1b2748;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --warn-soft: #33260f;
+  --bad: #f87171;
+  --bad-soft: #3a1b1b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.today { color: var(--muted); font-size: 0.875rem; text-transform: capitalize; }
+
+.summary { display: flex; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.fig { flex: 1 1 0; min-width: 0; padding: 14px 16px; }
+.fig + .fig { border-left: 1px solid var(--line); }
+.fig .lbl { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.fig .val { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.2; margin-top: 2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fig .val.bad { color: var(--bad); }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--accent-soft); border-radius: 12px; }
+.tab { border: 0; background: transparent; padding: 12px 8px; border-radius: 9px; font-weight: 600; color: var(--muted); cursor: pointer; min-height: 48px; }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(10, 20, 50, 0.18); }
+.tab small { display: block; font-weight: 500; font-size: 0.8125rem; color: var(--muted); }
+
+form.add { display: flex; flex-wrap: wrap; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+form.add[hidden] { display: none; }
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 0; }
+.field.wide { flex-basis: 100%; }
+.field label { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.field input, .field select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.field input::placeholder { color: var(--muted); opacity: 0.8; }
+.btn { min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-fg); font-weight: 700; cursor: pointer; flex: 1 1 100%; }
+.btn:active { transform: translateY(1px); }
+
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 -8px; }
+.section-head h2 { font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0; font-weight: 700; }
+.link { border: 0; background: transparent; color: var(--accent); font-weight: 600; cursor: pointer; padding: 8px 4px; min-height: 40px; }
+
+ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+ul.list:empty { display: none; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; }
+.row + .row { border-top: 1px solid var(--line); }
+.row input[type="checkbox"] { width: 26px; height: 26px; flex: none; accent-color: var(--accent); cursor: pointer; margin: 0; }
+.row .txt { flex: 1 1 auto; min-width: 0; }
+.row .name { font-weight: 600; overflow-wrap: anywhere; }
+.row .sub { font-size: 0.875rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.row .amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.row.done .name, .row.done .amt { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+.del { flex: none; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.del:hover { background: var(--bad-soft); color: var(--bad); }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--fg); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.ok { background: var(--accent-soft); color: var(--ok); }
+
+.empty { text-align: center; color: var(--muted); padding: 28px 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+.empty strong { display: block; color: var(--fg); font-family: var(--font-display); font-size: 1.125rem; margin-bottom: 4px; }
+.note { font-size: 0.8125rem; color: var(--muted); text-align: center; }
+.msg { font-size: 0.875rem; color: var(--bad); text-align: center; min-height: 1.2em; }
+
+@media (max-width: 420px) {
+  .fig .val { font-size: 1.25rem; }
+  .fig { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Libreta de Compras</h1>
+    <span class="today" id="today"></span>
+  </header>
+
+  <section class="summary" id="summary" aria-live="polite"></section>
+
+  <div class="tabs" role="tablist" aria-label="Secciones">
+    <button class="tab" role="tab" id="tab-compras" aria-selected="true" aria-controls="panel">Compras<small id="tab-compras-sub"></small></button>
+    <button class="tab" role="tab" id="tab-pagos" aria-selected="false" aria-controls="panel">Pagos<small id="tab-pagos-sub"></small></button>
+  </div>
+
+  <div id="panel" role="tabpanel" style="display:flex;flex-direction:column;gap:20px">
+    <form class="add" id="form-compras" autocomplete="off">
+      <div class="field wide"><label for="c-name">Material</label><input id="c-name" type="text" placeholder="Ej: cemento Portland, hierro de 8 mm, arena lavada" required maxlength="80"></div>
+      <div class="field"><label for="c-qty">Cantidad</label><input id="c-qty" type="number" inputmode="decimal" min="0.01" step="any" value="1" required></div>
+      <div class="field"><label for="c-unit">Unidad</label>
+        <select id="c-unit">
+          <option>bolsas</option><option>barras</option><option>unidades</option><option>m³</option><option>metros</option><option>kg</option><option>litros</option><option>latas</option><option>rollos</option><option>planchas</option><option>cajas</option><option>millares</option>
+        </select></div>
+      <div class="field"><label for="c-price">Precio por unidad (Gs.)</label><input id="c-price" type="text" inputmode="numeric" placeholder="Opcional"></div>
+      <button class="btn" type="submit">Agregar a la lista</button>
+    </form>
+
+    <form class="add" id="form-pagos" autocomplete="off" hidden>
+      <div class="field wide"><label for="p-name">¿Qué hay que pagar?</label><input id="p-name" type="text" placeholder="Ej: proveedor de cemento, flete, alquiler" required maxlength="80"></div>
+      <div class="field"><label for="p-amount">Monto (Gs.)</label><input id="p-amount" type="text" inputmode="numeric" placeholder="0" required></div>
+      <div class="field"><label for="p-due">Fecha de vencimiento</label><input id="p-due" type="date"></div>
+      <button class="btn" type="submit">Agregar pago</button>
+    </form>
+
+    <div class="msg" id="msg" role="status"></div>
+
+    <div class="section-head" id="head-pending"><h2 id="h-pending"></h2></div>
+    <ul class="list" id="list-pending"></ul>
+    <div class="empty" id="empty" hidden></div>
+
+    <div class="section-head" id="head-done" hidden><h2 id="h-done"></h2><button class="link" id="clear-done" type="button"></button></div>
+    <ul class="list" id="list-done"></ul>
+  </div>
+
+  <p class="note" id="note"></p>
+</div>
+
+<script>
+(function () {
+  var LS_KEY = "libreta-compras-v1";
+  var items = [];
+  var ready = false;
+  var backend = "local";
+  var coll = null;
+  var tab = "compras";
+  var clearArmed = false, clearTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function gs(n) { return "Gs. " + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function digits(s) { return Number(String(s || "").replace(/\D/g, "")) || 0; }
+  function fmtQty(q) { return Number(q).toLocaleString("es-PY", { maximumFractionDigits: 2 }); }
+  function startOfToday() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function parseDay(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function daysUntil(s) { return Math.round((parseDay(s) - startOfToday()) / 864e5); }
+  function shortDate(s) { return parseDay(s).toLocaleDateString("es-PY", { day: "numeric", month: "short" }); }
+
+  $("today").textContent = new Date().toLocaleDateString("es-PY", { weekday: "long", day: "numeric", month: "long" });
+
+  /* ---------- guardado ---------- */
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; } }
+  function saveLocal() { try { localStorage.setItem(LS_KEY, JSON.stringify(items)); } catch (e) {} }
+  function showMsg(t) { $("msg").textContent = t || ""; }
+  function fail(e) { showMsg("No se pudo guardar. Probá de nuevo en un momento."); }
+
+  function addItem(obj) {
+    obj.done = false;
+    obj.createdAt = Date.now();
+    if (backend === "db") { return coll.add(obj).catch(fail); }
+    obj.id = "l" + Date.now() + Math.random().toString(36).slice(2, 6);
+    items.push(obj); saveLocal(); render();
+    return Promise.resolve();
+  }
+  function setDone(it, done) {
+    if (backend === "db") { return coll.doc(it.id).update({ done: done }).catch(fail); }
+    it.done = done; saveLocal(); render();
+    return Promise.resolve();
+  }
+  function removeItem(it) {
+    if (backend === "db") { return coll.doc(it.id).delete().catch(fail); }
+    items = items.filter(function (x) { return x.id !== it.id; }); saveLocal(); render();
+    return Promise.resolve();
+  }
+
+  /* ---------- dibujo ---------- */
+  function kindItems(kind, done) {
+    return items.filter(function (i) { return i.kind === kind && !!i.done === done; });
+  }
+  function sortPending(kind, arr) {
+    return arr.slice().sort(function (a, b) {
+      if (kind === "pago") {
+        var da = a.due || "9999-99-99", db_ = b.due || "9999-99-99";
+        if (da !== db_) return da < db_ ? -1 : 1;
+      }
+      return (a.createdAt || 0) - (b.createdAt || 0);
+    });
+  }
+
+  function figure(label, value, bad) {
+    var f = el("div", "fig");
+    f.appendChild(el("div", "lbl", label));
+    f.appendChild(el("div", "val" + (bad ? " bad" : ""), value));
+    return f;
+  }
+
+  function renderSummary() {
+    var s = $("summary");
+    s.textContent = "";
+    if (tab === "compras") {
+      var pend = kindItems("compra", false);
+      var est = pend.reduce(function (t, i) { return t + (i.qty || 0) * (i.price || 0); }, 0);
+      s.appendChild(figure("Por comprar", String(pend.length) + (pend.length === 1 ? " material" : " materiales")));
+      s.appendChild(figure("Gasto estimado", gs(est)));
+    } else {
+      var pp = kindItems("pago", false);
+      var total = pp.reduce(function (t, i) { return t + (i.amount || 0); }, 0);
+      var over = pp.filter(function (i) { return i.due && daysUntil(i.due) < 0; })
+                   .reduce(function (t, i) { return t + (i.amount || 0); }, 0);
+      s.appendChild(figure("Por pagar", gs(total)));
+      s.appendChild(figure("Vencido", gs(over), over > 0));
+    }
+    var cp = kindItems("compra", false).length;
+    var pg = kindItems("pago", false).length;
+    $("tab-compras-sub").textContent = cp + (cp === 1 ? " pendiente" : " pendientes");
+    $("tab-pagos-sub").textContent = pg + (pg === 1 ? " pendiente" : " pendientes");
+  }
+
+  function dueBadge(it) {
+    if (it.done) return el("span", "badge ok", "Pagado");
+    if (!it.due) return el("span", "badge", "Sin fecha");
+    var d = daysUntil(it.due);
+    if (d < 0) return el("span", "badge bad", "Vencido hace " + (-d) + (d === -1 ? " día" : " días"));
+    if (d === 0) return el("span", "badge warn", "Vence hoy");
+    if (d === 1) return el("span", "badge warn", "Vence mañana");
+    if (d <= 7) return el("span", "badge warn", "Vence en " + d + " días");
+    return el("span", "badge", "Vence el " + shortDate(it.due));
+  }
+
+  function row(it) {
+    var li = el("li", "row" + (it.done ? " done" : ""));
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !!it.done;
+    cb.id = "cb-" + it.id;
+    cb.setAttribute("aria-label", (it.kind === "pago" ? "Marcar como pagado: " : "Marcar como comprado: ") + it.name);
+    cb.addEventListener("change", function () { setDone(it, cb.checked); });
+    var txt = el("div", "txt");
+    txt.appendChild(el("div", "name", it.name));
+    var sub = el("div", "sub");
+    var amt = el("div", "amt");
+    if (it.kind === "pago") {
+      sub.appendChild(dueBadge(it));
+      amt.textContent = gs(it.amount || 0);
+    } else {
+      sub.appendChild(el("span", "", fmtQty(it.qty || 1) + " " + (it.unit || "unid.") + (it.price ? " × " + gs(it.price) : "")));
+      amt.textContent = it.price ? gs((it.qty || 0) * it.price) : "";
+    }
+    txt.appendChild(sub);
+    var del = el("button", "del");
+    del.type = "button";
+    del.setAttribute("aria-label", "Quitar " + it.name);
+    del.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    del.addEventListener("click", function () { removeItem(it); });
+    li.appendChild(cb); li.appendChild(txt); li.appendChild(amt); li.appendChild(del);
+    return li;
+  }
+
+  function fill(ul, arr) {
+    ul.textContent = "";
+    arr.forEach(function (it) { ul.appendChild(row(it)); });
+  }
+
+  function render() {
+    var kind = tab === "compras" ? "compra" : "pago";
+    $("tab-compras").setAttribute("aria-selected", String(tab === "compras"));
+    $("tab-pagos").setAttribute("aria-selected", String(tab === "pagos"));
+    $("form-compras").hidden = tab !== "compras";
+    $("form-pagos").hidden = tab !== "pagos";
+    renderSummary();
+
+    var pending = sortPending(kind, kindItems(kind, false));
+    var done = kindItems(kind, true).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+
+    $("h-pending").textContent = tab === "compras" ? "Por comprar" : "Por pagar";
+    $("head-pending").hidden = pending.length === 0;
+    fill($("list-pending"), pending);
+
+    var empty = $("empty");
+    if (!ready) {
+      empty.hidden = false;
+      empty.textContent = "Cargando tu libreta…";
+    } else if (pending.length === 0) {
+      empty.hidden = false;
+      empty.textContent = "";
+      var st = el("strong", "", tab === "compras" ? "No hay nada para comprar" : "No hay pagos pendientes");
+      empty.appendChild(st);
+      empty.appendChild(document.createTextNode(tab === "compras" ? "Escribí un producto arriba y tocá “Agregar a la lista”." : "Cargá un pago arriba con su monto y fecha de vencimiento."));
+    } else {
+      empty.hidden = true;
+    }
+
+    $("head-done").hidden = done.length === 0;
+    $("h-done").textContent = (tab === "compras" ? "Comprados" : "Pagados") + " (" + done.length + ")";
+    $("clear-done").textContent = clearArmed ? "Tocá de nuevo para confirmar" : "Quitar los marcados";
+    fill($("list-done"), done);
+
+    $("note").textContent = ready && backend === "local" ? "Tus datos se guardan solo en este teléfono." : "";
+  }
+
+  /* ---------- eventos ---------- */
+  function switchTab(t) { tab = t; clearArmed = false; showMsg(""); render(); }
+  $("tab-compras").addEventListener("click", function () { switchTab("compras"); });
+  $("tab-pagos").addEventListener("click", function () { switchTab("pagos"); });
+
+  ["c-price", "p-amount"].forEach(function (id) {
+    $(id).addEventListener("input", function (e) {
+      var n = digits(e.target.value);
+      e.target.value = n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+    });
+  });
+
+  $("form-compras").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("c-name").value.trim();
+    var qty = parseFloat($("c-qty").value);
+    if (!name || !(qty > 0)) return;
+    showMsg("");
+    addItem({ kind: "compra", name: name, qty: qty, unit: $("c-unit").value, price: digits($("c-price").value) });
+    $("c-name").value = ""; $("c-qty").value = "1"; $("c-price").value = "";
+    $("c-name").focus();
+  });
+
+  $("form-pagos").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("p-name").value.trim();
+    var amount = digits($("p-amount").value);
+    if (!name || !amount) { showMsg("Escribí qué hay que pagar y el monto."); return; }
+    showMsg("");
+    var obj = { kind: "pago", name: name, amount: amount };
+    if ($("p-due").value) obj.due = $("p-due").value;
+    addItem(obj);
+    $("p-name").value = ""; $("p-amount").value = ""; $("p-due").value = "";
+    $("p-name").focus();
+  });
+
+  $("clear-done").addEventListener("click", function () {
+    if (!clearArmed) {
+      clearArmed = true; render();
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(function () { clearArmed = false; render(); }, 4000);
+      return;
+    }
+    clearArmed = false; clearTimeout(clearTimer);
+    var kind = tab === "compras" ? "compra" : "pago";
+    kindItems(kind, true).forEach(function (it) { removeItem(it); });
+  });
+
+  /* ---------- arranque ---------- */
+  render();
+  function useLocal() { backend = "local"; items = loadLocal(); ready = true; render(); }
+  var getDb = (window.claude && window.claude.use) ? window.claude.use("db") : Promise.resolve(null);
+  getDb.then(function (db) {
+    if (!db) { useLocal(); return; }
+    backend = "db";
+    coll = db.collection("items");
+    coll.onSnapshot(function (snap) {
+      items = snap.docs.map(function (d) { var o = d.data() || {}; o.id = d.id; return o; });
+      ready = true; render();
+    }, function () { useLocal(); });
+  }).catch(useLocal);
+})();
+</script>
+
+</body>
+</html>

@@ -160,11 +160,23 @@ if(tab==="vender"){if(p){addCart(p);$("#q").value="";fill();toast(p.name+" agreg
 else if(tab==="productos"){if(p){editP=p.id;newCode="";vProd();window.scrollTo(0,0)}else if(dg){editP="";newCode=c;vProd();$("#n").focus();toast("Código nuevo: escribí el nombre y el precio")}}
 else if(tab==="compras"){if(p){$("#bp").value=p.id;$("#bp").onchange();$("#bs").value="";$("#bq").focus();toast(p.name)}else toast("Código no registrado: cargalo primero en Productos y stock")}}
 function submitCode(id,v){if(id==="cd"){var p=byCode(v);if(p&&p.id!==editP)onCode(v);else $("#n").focus()}else if(v)onCode(v)}
-function scan(cb){var dl=$("#dlg");if(!("BarcodeDetector" in window)||!navigator.mediaDevices){toast("Este navegador no lee códigos con la cámara. Usá un lector USB o Bluetooth, o escribí el código.");return}
-dl.innerHTML='<div class="card"><h2>Escaneá el código</h2><video id="vd" playsinline muted style="width:100%;border-radius:10px;background:#000"></video><p class="msg" id="sm">Apuntá la cámara al código de barras.</p><button class="btn sec" data-close>Cancelar</button></div>';dl.showModal();
-var st,live=true,bd=new BarcodeDetector(),stop=function(){live=false;if(st)st.getTracks().forEach(function(t){t.stop()})};dl.addEventListener("close",stop,{once:true});
-navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(function(s){st=s;if(!live){stop();return}var v=$("#vd");v.srcObject=s;v.play();
-(function tick(){if(!live)return;bd.detect(v).then(function(r){if(r.length){var c=r[0].rawValue;stop();dl.close();cb(c)}else setTimeout(tick,250)}).catch(function(){setTimeout(tick,250)})})()}).catch(function(){$("#sm").textContent="No se pudo abrir la cámara. Revisá el permiso del navegador."})}
+var zxP;function loadZX(){if(window.ZXing)return Promise.resolve();return zxP||(zxP=new Promise(function(ok,no){var e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";e.onload=ok;e.onerror=function(){zxP=null;no()};document.head.appendChild(e)}))}
+function scan(cb){var dl=$("#dlg");
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(window.isSecureContext?"Este navegador no permite usar la cámara. Usá un lector o escribí el código.":"La cámara solo funciona en una página segura (https).");return}
+dl.innerHTML='<div class="card"><h2>Escaneá el código</h2><video id="vd" playsinline muted autoplay style="width:100%;border-radius:10px;background:#000"></video><p class="msg" id="sm" style="color:var(--muted)">Pidiendo permiso para usar la cámara…</p><button class="btn sec" data-close>Cancelar</button></div>';dl.showModal();
+var st,live=true,bd="BarcodeDetector" in window?new BarcodeDetector():null,stop=function(){live=false;if(st)st.getTracks().forEach(function(t){t.stop()})},sm=function(t,bad){var m=$("#sm");if(m){m.textContent=t;m.style.color=bad?"var(--bad)":"var(--muted)"}};
+dl.addEventListener("close",stop,{once:true});
+var done=function(c){if(!live)return;stop();dl.close();cb(c)};
+var again=function(f){if(live)setTimeout(f,bd?250:150)};
+navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false}).then(function(s){st=s;if(!live){stop();return}
+var v=$("#vd");v.srcObject=s;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});sm("Apuntá la cámara al código de barras.");
+if(bd){(function tick(){if(!live)return;bd.detect(v).then(function(r){if(r.length)done(r[0].rawValue);else again(tick)}).catch(function(){again(tick)})})();return}
+loadZX().then(function(){if(!live)return;var Z=window.ZXing,h=new Map(),F=Z.BarcodeFormat;h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF,F.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);
+var rd=new Z.MultiFormatReader(),cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+(function tick(){if(!live)return;if(v.videoWidth){var k=Math.min(1,1280/v.videoWidth);cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cx.drawImage(v,0,0,cv.width,cv.height);
+try{var r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv))),h);done(r.getText());return}catch(e){}}again(tick)})()
+}).catch(function(){sm("No se pudo cargar el lector de códigos. Revisá tu conexión a internet.",1)})
+}).catch(function(e){var n=e&&e.name;sm(n==="NotAllowedError"||n==="SecurityError"?"Permiso de cámara denegado. Tocá el candado junto a la dirección, permití la cámara y volvé a probar.":n==="NotFoundError"||n==="OverconstrainedError"?"No se encontró ninguna cámara en este equipo.":n==="NotReadableError"?"La cámara está siendo usada por otra aplicación.":"No se pudo abrir la cámara.",1)})}
 
 /* eventos */
 document.addEventListener("click",function(e){var t=e.target.closest("button,[data-go]");if(!t)return;var d=t.dataset;

@@ -1,0 +1,48 @@
+name: Crear APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el proyecto
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Preparar el proyecto
+        run: |
+          test -f www/index.html || { echo "Falta el archivo www/index.html"; exit 1; }
+          test -f package.json || npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          test -f capacitor.config.json || npx cap init "Libreta de Compras" com.negocio.libretacompras --web-dir www
+
+      - name: Crear el proyecto Android
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Compilar el APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: libreta-de-compras-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

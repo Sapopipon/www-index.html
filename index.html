@@ -160,7 +160,8 @@ if(tab==="vender"){if(p){addCart(p);$("#q").value="";fill();toast(p.name+" agreg
 else if(tab==="productos"){if(p){editP=p.id;newCode="";vProd();window.scrollTo(0,0)}else if(dg){editP="";newCode=c;vProd();$("#n").focus();toast("Código nuevo: escribí el nombre y el precio")}}
 else if(tab==="compras"){if(p){$("#bp").value=p.id;$("#bp").onchange();$("#bs").value="";$("#bq").focus();toast(p.name)}else toast("Código no registrado: cargalo primero en Productos y stock")}}
 function submitCode(id,v){if(id==="cd"){var p=byCode(v);if(p&&p.id!==editP)onCode(v);else $("#n").focus()}else if(v)onCode(v)}
-var zxP;function loadZX(){if(window.ZXing)return Promise.resolve();return zxP||(zxP=new Promise(function(ok,no){var e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";e.onload=ok;e.onerror=function(){zxP=null;no()};document.head.appendChild(e)}))}
+var zxP;function loadZX(){if(window.ZXing)return Promise.resolve();if(zxP)return zxP;var ld=function(u){return new Promise(function(ok,no){var e=document.createElement("script");e.src=u;e.onload=ok;e.onerror=function(){e.remove();no()};document.head.appendChild(e)})};
+zxP=ld("zxing.min.js").catch(function(){return ld("https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js")}).catch(function(){zxP=null;throw 0});return zxP}
 function scan(cb){var dl=$("#dlg");
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(window.isSecureContext?"Este navegador no permite usar la cámara. Usá un lector o escribí el código.":"La cámara solo funciona en una página segura (https).");return}
 dl.innerHTML='<div class="card"><h2>Escaneá el código</h2><video id="vd" playsinline muted autoplay style="width:100%;border-radius:10px;background:#000"></video><p class="msg" id="sm" style="color:var(--muted)">Pidiendo permiso para usar la cámara…</p><button class="btn sec" data-close>Cancelar</button></div>';dl.showModal();

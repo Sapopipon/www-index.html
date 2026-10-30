@@ -25,7 +25,9 @@ jobs:
 
       - name: Preparar el proyecto
         run: |
-          test -f www/index.html || { echo "Falta el archivo www/index.html"; exit 1; }
+          mkdir -p www
+          test -f www/index.html || { test -f index.html && cp index.html www/index.html; }
+          test -f www/index.html || { echo "Falta el archivo index.html. Subilo al repositorio."; exit 1; }
           test -f package.json || npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           test -f capacitor.config.json || npx cap init "Libreta de Compras" com.negocio.libretacompras --web-dir www

@@ -29,12 +29,16 @@ jobs:
           test -f www/index.html || { test -f index.html && cp index.html www/index.html; }
           test -f www/index.html || { echo "Falta el archivo index.html. Subilo al repositorio."; exit 1; }
           test -f package.json || npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @zxing/library@0.21.3
+          cp node_modules/@zxing/library/umd/index.min.js www/zxing.min.js
           test -f capacitor.config.json || npx cap init "Libreta de Compras" com.negocio.libretacompras --web-dir www
 
       - name: Crear el proyecto Android
         run: |
           npx cap add android
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.CAMERA' "$M" || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' "$M"
+          grep -n 'CAMERA' "$M"
           npx cap sync android
 
       - name: Compilar el APK

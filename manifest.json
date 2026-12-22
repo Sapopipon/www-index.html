@@ -1,0 +1,15 @@
+{
+ "name": "Mi Corralón",
+ "short_name": "Mi Corralón",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#06994a",
+ "theme_color": "#06994a",
+ "icons": [
+  {
+   "src": "logo.png",
+   "sizes": "1024x1024",
+   "type": "image/png"
+  }
+ ]
+}

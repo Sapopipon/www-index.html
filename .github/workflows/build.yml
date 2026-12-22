@@ -40,6 +40,7 @@ jobs:
           grep -q 'android.permission.CAMERA' "$M" || sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' "$M"
           grep -n 'CAMERA' "$M"
           npx cap sync android
+          test -f logo.png && mkdir -p assets && cp logo.png assets/logo.png && npm install -D @capacitor/assets@3 && npx capacitor-assets generate --android --iconBackgroundColor '#06994a' --iconBackgroundColorDark '#06994a' --splashBackgroundColor '#06994a' --splashBackgroundColorDark '#06994a'
 
       - name: Compilar el APK
         working-directory: android
